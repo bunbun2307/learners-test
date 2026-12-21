@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alberta learner’s practice</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;display:flex;min-height:100vh;background:#eef1ef;color:#14211b;font:17px/1.5 Overpass,Arial,sans-serif}
+nav{background:#00563f;padding:1rem;width:12rem;flex:none}
+nav button{display:block;width:100%;margin-bottom:.5rem;background:none;color:#fff;border:2px solid #fff}
+main{flex:1;max-width:42rem;padding:1.5rem}
+button{font:inherit;cursor:pointer;padding:.7rem 1rem;border:1px solid #889;border-radius:6px;background:#fff;color:#14211b}
+.opt{display:block;width:100%;text-align:left;margin:.5rem 0}
+.opt.on{border:3px solid #00563f}
+.card{background:#fff;border-left:6px solid #f2b705;padding:1rem;margin:1rem 0}
+.sign{width:90px;height:90px;background:#c8102e}
+.oct{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.tri{clip-path:polygon(0 0,100% 0,50% 100%)}
+.tri::after{content:"";display:block;height:100%;background:#fff;clip-path:polygon(18% 10%,82% 10%,50% 74%)}
+.dia{background:#f47b20;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+@media(max-width:600px){body{display:block}nav{width:auto}}
+</style>
+</head>
+<body>
+<nav><button onclick="home()">Mock exam</button><button onclick="cards()">Flashcards</button><button onclick="review()">My missed questions</button></nav>
+<main id="app"></main>
+<script>
+const BANK = [
+ {
+  "q": "At an intersection with no signs or lights, who must you yield to?",
+  "a": [
+   "A vehicle on your right",
+   "A vehicle on your left",
+   "Any larger vehicle",
+   "Nobody if you are going straight"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "With no signs or lights, yield to the vehicle on your right.",
+  "w": "Nothing else decides priority, so one shared rule stops both drivers moving together.",
+  "m": "Right has the right."
+ },
+ {
+  "q": "Two vehicles reach a four-way stop at the same moment. Which goes first?",
+  "a": [
+   "The one on the right",
+   "The one on the left",
+   "The one turning left",
+   "The larger one"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "First to stop goes first; in a tie, the right goes first.",
+  "w": "A fixed order avoids two cars starting at once. Still check it is safe.",
+  "m": "First come, then right."
+ },
+ {
+  "q": "With no stop line or crosswalk at a stop sign, where do you stop?",
+  "a": [
+   "Within 3 m of the intersecting road",
+   "Within 10 m of the intersecting road",
+   "Beside the sign, wherever it is",
+   "Just inside the intersection"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "With no line or crosswalk, stop within 3 m of the crossing road.",
+  "w": "Close enough to see, without sticking into cross traffic.",
+  "m": "Three to see."
+ },
+ {
+  "q": "There is a marked crosswalk but no stop line at a stop sign. Where do you stop?",
+  "a": [
+   "Before the crosswalk",
+   "In the middle of the crosswalk",
+   "Just past the crosswalk",
+   "At the edge of the crossing road"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "With no stop line, stop before the marked crosswalk.",
+  "w": "The crosswalk belongs to pedestrians.",
+  "m": "Feet first: stay behind them."
+ },
+ {
+  "q": "What must you do at a flashing red light?",
+  "a": [
+   "Stop, then go when safe",
+   "Slow and go without stopping",
+   "Wait for a green light",
+   "Turn right only"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "A flashing red is treated like a stop sign.",
+  "w": "You stop fully, then go only when it is safe and it is your turn.",
+  "m": "Red blinks, you stop."
+ },
+ {
+  "q": "What does a flashing yellow light mean?",
+  "a": [
+   "Proceed with caution after yielding",
+   "Stop until it stops flashing",
+   "You have a protected turn",
+   "Only pedestrians may move"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "Flashing yellow: proceed with caution after yielding.",
+  "w": "It warns you without requiring a stop.",
+  "m": "Yellow yields."
+ },
+ {
+  "q": "What does a flashing green light allow in Alberta?",
+  "a": [
+   "Turn left, turn right or go straight",
+   "Turn left only after oncoming traffic",
+   "Go straight only",
+   "Stop, then turn"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "Flashing green lets you turn or go straight; oncoming traffic has a red.",
+  "w": "It gives you a protected movement, but clear the intersection safely.",
+  "m": "Blinking green, go any way."
+ },
+ {
+  "q": "A police officer's directions conflict with a traffic light. What do you follow?",
+  "a": [
+   "The officer",
+   "The light",
+   "Whichever is safer for your schedule",
+   "The nearest road sign"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "A police officer's directions override signs and signals.",
+  "w": "The officer can see conditions that a light cannot.",
+  "m": "Person beats pole."
+ },
+ {
+  "q": "Who has the right-of-way when you are entering a roundabout?",
+  "a": [
+   "Traffic already in the circle",
+   "Traffic entering with you",
+   "The largest vehicle waiting",
+   "You, if you signal"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "Entering traffic yields to traffic already in the circle.",
+  "w": "This keeps the circle moving and prevents gridlock.",
+  "m": "In beats entering."
+ },
+ {
+  "q": "What should you not do while inside a roundabout?",
+  "a": [
+   "Change lanes",
+   "Signal your exit",
+   "Watch for pedestrians",
+   "Keep moving with traffic"
+  ],
+  "s": "",
+  "c": 4,
+  "r": "Do not change lanes inside a roundabout.",
+  "w": "Others expect you to hold your lane to your exit.",
+  "m": "Pick before you go in."
+ },
+ {
+  "q": "What is the school zone speed limit when in effect, unless posted?",
+  "a": [
+   "30 km/h",
+   "40 km/h",
+   "20 km/h",
+   "50 km/h"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "School zones are 30 km/h when in effect unless posted.",
+  "w": "Children can appear suddenly; low speed shortens stopping distance.",
+  "m": "School and playground: 30."
+ },
+ {
+  "q": "When are playground zones normally in effect?",
+  "a": [
+   "8:30 a.m. to one hour after sunset",
+   "8:30 a.m. to 4:30 p.m. on school days",
+   "At all hours of every day",
+   "Sunrise to 9:00 p.m."
+  ],
+  "s": "",
+  "c": 2,
+  "r": "Playground zones: 8:30 a.m. to one hour after sunset unless posted.",
+  "w": "Children play outside school days, while it is light.",
+  "m": "Half past eight till after dark falls."
+ },
+ {
+  "q": "Is passing allowed in a playground zone while it is in effect?",
+  "a": [
+   "No",
+   "Yes, on the left",
+   "Yes, if under the limit",
+   "Yes, on weekends"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "No passing in a playground zone while it is in effect.",
+  "w": "A passing car can hide a child.",
+  "m": "Kids near: stay in line."
+ },
+ {
+  "q": "What is the usual urban speed limit when none is posted?",
+  "a": [
+   "50 km/h",
+   "60 km/h",
+   "40 km/h",
+   "70 km/h"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "The unposted urban limit is 50 km/h.",
+  "w": "Some towns post lower limits, so watch for signs.",
+  "m": "Town: fifty."
+ },
+ {
+  "q": "What is the minimum following time in good conditions?",
+  "a": [
+   "2 seconds",
+   "1 second",
+   "3 car lengths",
+   "5 metres"
+  ],
+  "s": "",
+  "c": 7,
+  "r": "Keep at least two seconds behind in good conditions.",
+  "w": "It gives time to see, react and brake. Add more in bad weather.",
+  "m": "Two seconds, two-thousand."
+ },
+ {
+  "q": "How close may you follow a stopping school bus with red lights flashing?",
+  "a": [
+   "Stop about 20 m away",
+   "Stop about 5 m away",
+   "Stop about 50 m away",
+   "No stop is needed"
+  ],
+  "s": "",
+  "c": 8,
+  "r": "Stop about 20 m from a school bus with flashing red lights.",
+  "w": "Children may cross, and drivers behind can see the lights.",
+  "m": "Twenty for the kids."
+ },
+ {
+  "q": "On an undivided four-lane highway, a school bus shows flashing red lights. Who stops?",
+  "a": [
+   "Traffic in all lanes",
+   "Only traffic behind the bus",
+   "Only the lane beside the bus",
+   "Only oncoming traffic"
+  ],
+  "s": "",
+  "c": 8,
+  "r": "On an undivided highway, all lanes stop for a school bus.",
+  "w": "A child may cross any lane.",
+  "m": "No median, everyone stops."
+ },
+ {
+  "q": "A highway has a median and a school bus stops on your side ahead of you. What do you do?",
+  "a": [
+   "Stop behind the bus",
+   "Pass slowly",
+   "Sound your horn and pass",
+   "Continue at 60 km/h"
+  ],
+  "s": "",
+  "c": 8,
+  "r": "On a divided highway, vehicles behind the bus must stop.",
+  "w": "Do not pass a bus showing red lights on your side.",
+  "m": "Behind the bus, you stop."
+ },
+ {
+  "q": "What is the top speed when passing a stopped tow truck with flashing lights in the next lane?",
+  "a": [
+   "60 km/h, or the limit if lower",
+   "30 km/h, or the limit if lower",
+   "80 km/h",
+   "The posted limit"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Next to stopped flashing vehicles: 60 km/h or the limit if lower.",
+  "w": "Workers stand near moving traffic. Since September 2023 this covers more roadside vehicles than your 2023 guide lists.",
+  "m": "Flash means sixty."
+ },
+ {
+  "q": "An emergency vehicle with its siren on approaches on a two-way road. What do you do?",
+  "a": [
+   "Pull to the right and stop",
+   "Speed up to get clear",
+   "Stop where you are",
+   "Pull to the left"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Pull to the right and stop for an emergency vehicle with a siren.",
+  "w": "A predictable move gives it a clear path.",
+  "m": "Siren: right and rest."
+ },
+ {
+  "q": "How close to a fire hydrant may you park?",
+  "a": [
+   "No closer than 5 m",
+   "No closer than 2 m",
+   "No closer than 1 m",
+   "No closer than 10 m"
+  ],
+  "s": "",
+  "c": 3,
+  "r": "Do not park within 5 m of a hydrant.",
+  "w": "Fire crews need room to connect hoses.",
+  "m": "Five for fire."
+ },
+ {
+  "q": "How close to an intersection may you park where nothing else is posted?",
+  "a": [
+   "No closer than 5 m",
+   "No closer than 2 m",
+   "No closer than 15 m",
+   "Right at the corner"
+  ],
+  "s": "",
+  "c": 3,
+  "r": "Keep parking at least 5 m from an intersection unless signs allow.",
+  "w": "Parked cars block sight lines.",
+  "m": "Five from the corner."
+ },
+ {
+  "q": "When following another vehicle at night, within what distance must you use low beams?",
+  "a": [
+   "150 m",
+   "50 m",
+   "400 m",
+   "600 m"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Use low beams within 150 m when following.",
+  "w": "High beams glare off the mirrors ahead.",
+  "m": "Following: 150."
+ },
+ {
+  "q": "Within what distance of an oncoming vehicle must you use low beams?",
+  "a": [
+   "300 m",
+   "100 m",
+   "600 m",
+   "50 m"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Use low beams within 300 m of oncoming traffic.",
+  "w": "Glare can blind the other driver. It is double the following distance.",
+  "m": "Facing: double, 300."
+ },
+ {
+  "q": "Which headlights should you use in heavy rain?",
+  "a": [
+   "Low beams",
+   "High beams",
+   "Parking lights only",
+   "Four-way flashers only"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Use low beams in rain.",
+  "w": "High beams reflect off water back at you.",
+  "m": "Wet means low."
+ },
+ {
+  "q": "Your tires lose contact with a wet road. What should you do?",
+  "a": [
+   "Ease off the gas and steer where you want to go",
+   "Brake hard",
+   "Accelerate through",
+   "Use the parking brake"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Hydroplaning: do not brake; ease off the gas and steer.",
+  "w": "Tires on water cannot grip, so sudden inputs cause a slide.",
+  "m": "Ease and steer."
+ },
+ {
+  "q": "When should cruise control not be used?",
+  "a": [
+   "In poor weather or on poor roads",
+   "At night on a dry highway",
+   "On a divided highway",
+   "On long trips"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Do not use cruise control in poor weather or on poor roads.",
+  "w": "On ice it keeps applying power and you can lose control.",
+  "m": "Slick? Switch it off."
+ },
+ {
+  "q": "You begin to skid on ice. Where should you look and steer?",
+  "a": [
+   "Where you want to go",
+   "At the ditch",
+   "Opposite to where you want to go",
+   "At the hood of your vehicle"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "In a skid, look and steer where you want to go.",
+  "w": "Your hands tend to follow your eyes.",
+  "m": "Eyes on the escape."
+ },
+ {
+  "q": "What does a solid yellow line beside a broken one mean for the driver on the solid side?",
+  "a": [
+   "No passing",
+   "Passing is allowed",
+   "No left turns ever",
+   "The road is one-way"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "The solid line on your side means you may not pass.",
+  "w": "The line nearest you is your rule.",
+  "m": "Solid side, stay inside."
+ },
+ {
+  "q": "What does a solid white line between lanes mean?",
+  "a": [
+   "No lane changes",
+   "Opposing traffic",
+   "Passing is encouraged",
+   "Parking lane only"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "A solid white line means no lane changes.",
+  "w": "It is used where changing lanes is risky.",
+  "m": "Solid: stay."
+ },
+ {
+  "q": "What do yellow centre lines separate?",
+  "a": [
+   "Traffic going opposite ways",
+   "Traffic going the same way",
+   "Bus and truck lanes",
+   "Parking and driving areas"
+  ],
+  "s": "",
+  "c": 2,
+  "r": "Yellow lines separate opposite directions.",
+  "w": "Keep the yellow line on your left on two-way roads.",
+  "m": "Yellow: they're coming."
+ },
+ {
+  "q": "At a railway crossing with a stop sign, where do you stop?",
+  "a": [
+   "5 to 15 m from the nearest rail",
+   "1 to 3 m from the nearest rail",
+   "20 to 30 m from the nearest rail",
+   "On the first rail"
+  ],
+  "s": "",
+  "c": 8,
+  "r": "At a crossing stop sign, stop 5 to 15 m from the nearest rail.",
+  "w": "Far enough to be clear, close enough to see.",
+  "m": "Five to fifteen."
+ },
+ {
+  "q": "Crossing lights are flashing. How close to the rail may you stop?",
+  "a": [
+   "No closer than 5 m",
+   "No closer than 1 m",
+   "No closer than 2 m",
+   "Right at the rail"
+  ],
+  "s": "",
+  "c": 8,
+  "r": "With lights flashing, stop at least 5 m from the rail.",
+  "w": "Trains overhang the rails and cannot stop quickly.",
+  "m": "Five stays alive."
+ },
+ {
+  "q": "Crossing gates are down but you see no train. What do you do?",
+  "a": [
+   "Wait until they lift",
+   "Drive around them",
+   "Sound your horn and cross",
+   "Cross if others do"
+  ],
+  "s": "",
+  "c": 8,
+  "r": "Never drive around crossing gates.",
+  "w": "Another train may be coming on a second track.",
+  "m": "Gate down, wait."
+ },
+ {
+  "q": "During which hours may a Class 7 learner not drive?",
+  "a": [
+   "Midnight to 5 a.m.",
+   "10 p.m. to 6 a.m.",
+   "1 a.m. to 6 a.m.",
+   "Sunset to sunrise"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "Learners cannot drive from midnight to 5 a.m.",
+  "w": "New drivers face extra risk at night.",
+  "m": "No driving 12 to 5."
+ },
+ {
+  "q": "Who may supervise a learner?",
+  "a": [
+   "A non-GDL driver 18 or older, beside you",
+   "A GDL driver 18 or older, beside you",
+   "A non-GDL driver 18 or older, in any seat",
+   "Any licensed driver 16 or older"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "Supervisor: non-GDL, 18 or older, seated next to you.",
+  "w": "They must be able to coach you right away.",
+  "m": "Full, 18, beside."
+ },
+ {
+  "q": "What alcohol or drug level is allowed for a learner?",
+  "a": [
+   "Zero",
+   "Under 0.02",
+   "Under 0.05",
+   "Under 0.08"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "Learners must have zero alcohol and drugs.",
+  "w": "Any amount can affect a new driver.",
+  "m": "New means none."
+ },
+ {
+  "q": "At how many demerit points is a learner suspended?",
+  "a": [
+   "8",
+   "6",
+   "12",
+   "15"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "A learner is suspended at 8 or more demerits.",
+  "w": "The limit is low to discourage risky habits early.",
+  "m": "Eight ends it."
+ },
+ {
+  "q": "What is the minimum age for a Class 7 licence?",
+  "a": [
+   "14",
+   "15",
+   "16",
+   "18"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "You must be at least 14, with consent if under 18.",
+  "w": "This is the legal starting age in Alberta.",
+  "m": "Learn at 14."
+ },
+ {
+  "q": "How long must you hold a Class 7 licence before the Class 5 road test?",
+  "a": [
+   "At least 1 year",
+   "At least 6 months",
+   "At least 2 years",
+   "At least 3 months"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "Hold Class 7 for at least one year before the road test.",
+  "w": "It gives time to practise. You must also be 16.",
+  "m": "One year of learning."
+ },
+ {
+  "q": "How many passengers may a learner carry?",
+  "a": [
+   "No more than there are seat belts",
+   "Only the supervisor",
+   "No more than one",
+   "Any number"
+  ],
+  "s": "",
+  "c": 1,
+  "r": "No more passengers than seat belts.",
+  "w": "Everyone needs a restraint.",
+  "m": "One belt, one body."
+ },
+ {
+  "q": "How many demerits for following too closely?",
+  "a": [
+   "4",
+   "2",
+   "3",
+   "6"
+  ],
+  "s": "",
+  "c": 9,
+  "r": "Following too closely: 4 demerits.",
+  "w": "It leaves no time to stop.",
+  "m": "Tail four."
+ },
+ {
+  "q": "How many demerits for failing to stop for a school bus?",
+  "a": [
+   "6",
+   "3",
+   "4",
+   "5"
+  ],
+  "s": "",
+  "c": 9,
+  "r": "Failing to stop for a school bus: 6 demerits.",
+  "w": "It directly endangers children.",
+  "m": "Bus, big six."
+ },
+ {
+  "q": "How many demerits for failing to stop at a stop sign?",
+  "a": [
+   "3",
+   "2",
+   "4",
+   "6"
+  ],
+  "s": "",
+  "c": 9,
+  "r": "Failing to stop at a stop sign: 3 demerits.",
+  "w": "Intersections are where paths cross.",
+  "m": "Stop: three."
+ },
+ {
+  "q": "How many demerits for careless driving?",
+  "a": [
+   "6",
+   "3",
+   "4",
+   "5"
+  ],
+  "s": "",
+  "c": 9,
+  "r": "Careless driving: 6 demerits.",
+  "w": "It is among the most serious offences listed.",
+  "m": "Careless costs six."
+ },
+ {
+  "q": "What happens to speeding fines when passing stopped emergency vehicles too fast?",
+  "a": [
+   "They are doubled",
+   "They stay the same",
+   "They are tripled",
+   "A warning replaces them"
+  ],
+  "s": "",
+  "c": 6,
+  "r": "Speeding fines double when passing stopped emergency vehicles.",
+  "w": "The penalty protects people working at the roadside.",
+  "m": "Flash: slow or pay twice."
+ },
+ {
+  "q": "What does this sign require?",
+  "a": [
+   "A complete stop",
+   "Slowing without stopping",
+   "Yielding only if traffic is near",
+   "No entry"
+  ],
+  "s": "oct",
+  "c": 2,
+  "r": "A red octagon means come to a complete stop.",
+  "w": "The unique shape is readable even when covered in snow.",
+  "m": "Eight sides, full stop."
+ },
+ {
+  "q": "What does this sign tell you to do?",
+  "a": [
+   "Yield the right-of-way",
+   "Always stop for 3 seconds",
+   "Merge without looking",
+   "Turn right"
+  ],
+  "s": "tri",
+  "c": 2,
+  "r": "A red and white downward triangle means yield.",
+  "w": "Slow and give the right-of-way; stop if needed.",
+  "m": "Point down, slow down."
+ },
+ {
+  "q": "A sign of this colour usually warns of what?",
+  "a": [
+   "Construction or road work",
+   "A school zone",
+   "A hospital",
+   "A tourist attraction"
+  ],
+  "s": "dia",
+  "c": 2,
+  "r": "Orange signs mark construction and maintenance.",
+  "w": "Road layout and workers may be different from usual.",
+  "m": "Orange: crews."
+ }
+];
+const app = document.getElementById("app");
+const shuffle = list => { const a=[...list]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+function add(tag,text,parent=app,cls=""){const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e;}
+
+// Missed questions are saved in your browser
+let missed={};
+try{missed=JSON.parse(localStorage.getItem("missed"))||{};}catch(e){}
+function save(){try{localStorage.setItem("missed",JSON.stringify(missed));}catch(e){}}
+
+function explain(item,parent){
+  add("p","Rule (Driver’s Guide, chapter "+item.c+"): "+item.r,parent);
+  add("p","Why: "+item.w,parent);
+  add("p","Remember: "+item.m,parent);
+}
+
+function home(){
+  app.textContent="";
+  add("h1","Mock learner’s exam");
+  add("p","30 questions. 25 to pass. It ends at your 6th wrong answer.");
+  add("button","Start exam").onclick=()=>{
+    const test=shuffle(BANK).slice(0,30);
+    let n=0,right=0,wrong=0;
+    function ask(){
+      app.textContent="";
+      const item=test[n];
+      add("p","Question "+(n+1)+" of 30. Right: "+right+". Wrong: "+wrong+".");
+      if(item.s) add("div","",app,"sign "+item.s);
+      add("h2",item.q);
+      let pick=null;
+      const options=shuffle(item.a).map(text=>{const b=add("button",text,app,"opt");b.onclick=()=>{pick=text;options.forEach(o=>o.classList.toggle("on",o===b));next.disabled=false;};return b;});
+      const next=add("button","Submit answer");
+      next.disabled=true;
+      next.onclick=()=>{
+        if(pick===item.a[0]) right++;
+        else{wrong++;missed[item.q]=(missed[item.q]||0)+1;save();}
+        n++;
+        if(wrong>=6||n>=test.length){
+          app.textContent="";
+          add("h1",wrong<6&&right>=25?"You passed":"You did not pass");
+          add("p",right+" right and "+wrong+" wrong. Anything you missed is saved under My missed questions.");
+          add("button","Review missed questions").onclick=review;
+        } else ask();
+      };
+    }
+    ask();
+  };
+}
+
+function cards(){
+  const deck=shuffle(BANK);let i=0;
+  function show(){
+    app.textContent="";
+    const item=deck[i];
+    add("h1","Flashcards");
+    add("p","Card "+(i+1)+" of "+deck.length);
+    const card=add("div","",app,"card");
+    if(item.s) add("div","",card,"sign "+item.s);
+    add("h2",item.q,card);
+    const flip=add("button","Show answer",card);
+    flip.onclick=()=>{flip.remove();add("h3",item.a[0],card);explain(item,card);};
+    add("button","Next card").onclick=()=>{i=(i+1)%deck.length;show();};
+  }
+  show();
+}
+
+function review(){
+  app.textContent="";
+  add("h1","My missed questions");
+  const list=BANK.filter(x=>missed[x.q]).sort((x,y)=>missed[y.q]-missed[x.q]);
+  if(!list.length) add("p","Nothing here yet. Take a mock exam and your wrong answers will appear.");
+  list.forEach(item=>{
+    const card=add("div","",app,"card");
+    if(item.s) add("div","",card,"sign "+item.s);
+    add("h2",item.q,card);
+    add("p","Answer: "+item.a[0],card);
+    add("p","Times missed: "+missed[item.q],card);
+    explain(item,card);
+    add("button","I know this now",card).onclick=()=>{delete missed[item.q];save();review();};
+  });
+}
+home();
+</script>
+</body>
+</html>
